@@ -15,10 +15,12 @@ import {
 } from "./controls";
 import { applySizePreset } from "@/lib/presets";
 import { isTransparentColor } from "@/lib/svg";
+import type { IconConfig } from "@/lib/icon";
 import type {
   CompositionMode,
   PatternConfig,
   SizePresetId,
+  StudioMode,
   Symmetry,
 } from "@/lib/types";
 
@@ -36,10 +38,17 @@ export interface ExportActions {
 }
 
 interface Props {
+  studioMode: StudioMode;
+  onStudioModeChange: (mode: StudioMode) => void;
   config: PatternConfig;
   patch: (p: Partial<PatternConfig>) => void;
   onRandomizeSeed: () => void;
   actions: ExportActions;
+  iconConfig: IconConfig;
+  patchIcon: (p: Partial<IconConfig>) => void;
+  onRandomizeIcon: () => void;
+  onCopyIconSvg: () => void;
+  iconRectCount: number;
 }
 
 const MODE_OPTIONS: { value: CompositionMode; label: string }[] = [
@@ -63,6 +72,12 @@ const SIZE_OPTIONS: { value: SizePresetId; label: string }[] = [
   { value: "landscape", label: "Land" },
   { value: "portrait", label: "Port" },
   { value: "custom", label: "Custom" },
+];
+
+const STUDIO_MODE_OPTIONS: { value: StudioMode; label: string }[] = [
+  { value: "pattern", label: "Pattern" },
+  { value: "icon", label: "Icon" },
+  { value: "blog", label: "Blog cover" },
 ];
 
 function ExportButton({
@@ -90,7 +105,19 @@ function ExportButton({
   );
 }
 
-export default function Sidebar({ config, patch, onRandomizeSeed, actions }: Props) {
+export default function Sidebar({
+  studioMode,
+  onStudioModeChange,
+  config,
+  patch,
+  onRandomizeSeed,
+  actions,
+  iconConfig,
+  patchIcon,
+  onRandomizeIcon,
+  onCopyIconSvg,
+  iconRectCount,
+}: Props) {
   return (
     <aside className="thin-scroll flex h-full w-[300px] shrink-0 flex-col overflow-y-auto border-r border-line bg-panel">
       <div className="flex items-center gap-2 border-b border-line px-4 py-4">
@@ -108,6 +135,60 @@ export default function Sidebar({ config, patch, onRandomizeSeed, actions }: Pro
         </div>
       </div>
 
+      <div className="border-b border-line px-4 py-3">
+        <Segmented<StudioMode>
+          label="Studio"
+          value={studioMode}
+          options={STUDIO_MODE_OPTIONS}
+          columns={3}
+          onChange={onStudioModeChange}
+        />
+      </div>
+
+      {studioMode === "pattern" && (
+        <PatternControls
+          config={config}
+          patch={patch}
+          onRandomizeSeed={onRandomizeSeed}
+          actions={actions}
+        />
+      )}
+
+      {studioMode === "icon" && (
+        <IconControls
+          config={iconConfig}
+          patch={patchIcon}
+          onRandomize={onRandomizeIcon}
+          onCopySvg={onCopyIconSvg}
+          rectCount={iconRectCount}
+        />
+      )}
+
+      {studioMode === "blog" && (
+        <ControlGroup title="Blog Cover">
+          <p className="text-[11px] leading-relaxed text-muted">
+            Blog cover mode is ready as a tab. Its generator and export controls can
+            be added next.
+          </p>
+        </ControlGroup>
+      )}
+    </aside>
+  );
+}
+
+function PatternControls({
+  config,
+  patch,
+  onRandomizeSeed,
+  actions,
+}: {
+  config: PatternConfig;
+  patch: (p: Partial<PatternConfig>) => void;
+  onRandomizeSeed: () => void;
+  actions: ExportActions;
+}) {
+  return (
+    <>
       <ControlGroup title="Canvas">
         <Segmented<SizePresetId>
           label="Size preset"
@@ -340,6 +421,90 @@ export default function Sidebar({ config, patch, onRandomizeSeed, actions }: Pro
           </p>
         )}
       </ControlGroup>
-    </aside>
+    </>
+  );
+}
+
+function IconControls({
+  config,
+  patch,
+  onRandomize,
+  onCopySvg,
+  rectCount,
+}: {
+  config: IconConfig;
+  patch: (p: Partial<IconConfig>) => void;
+  onRandomize: () => void;
+  onCopySvg: () => void;
+  rectCount: number;
+}) {
+  return (
+    <>
+      <ControlGroup title="Icon">
+        <SeedField
+          value={config.seed}
+          onChange={(v) => patch({ seed: v })}
+          onRandomize={onRandomize}
+        />
+        <Slider
+          label="Detail"
+          value={config.gridSize}
+          min={8}
+          max={20}
+          onChange={(v) => patch({ gridSize: v })}
+          format={(v) => `${v}×${v}`}
+        />
+        <Slider
+          label="Output size"
+          value={config.cellSize}
+          min={16}
+          max={64}
+          onChange={(v) => patch({ cellSize: v })}
+          format={(v) => `${v * config.gridSize}px`}
+        />
+        <Segmented<Symmetry>
+          label="Symmetry"
+          value={config.symmetry}
+          options={SYMMETRY_OPTIONS}
+          columns={4}
+          onChange={(v) => patch({ symmetry: v })}
+        />
+      </ControlGroup>
+
+      <ControlGroup title="Style">
+        <Toggle
+          label="Transparent background"
+          checked={isTransparentColor(config.background)}
+          onChange={(v) => patch({ background: v ? "transparent" : "#f4f1ea" })}
+        />
+        {!isTransparentColor(config.background) && (
+          <ColorField
+            label="Background"
+            value={config.background}
+            onChange={(v) => patch({ background: v })}
+          />
+        )}
+        <ColorField
+          label="Rectangles"
+          value={config.foreground}
+          onChange={(v) => patch({ foreground: v })}
+        />
+        <Slider
+          label="Corner radius"
+          value={config.cornerRadius}
+          min={0}
+          max={40}
+          onChange={(v) => patch({ cornerRadius: v })}
+          format={(v) => `${v}px`}
+        />
+      </ControlGroup>
+
+      <ControlGroup title="Export">
+        <div className="text-[11px] text-muted">{rectCount} rectangles</div>
+        <ExportButton primary onClick={onCopySvg}>
+          Copy SVG
+        </ExportButton>
+      </ControlGroup>
+    </>
   );
 }

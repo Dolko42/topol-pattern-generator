@@ -13,6 +13,8 @@ export type CompositionMode =
   | "islands" // clustered blobs
   | "stripes"; // long bars biased to one axis
 
+export type StudioMode = "pattern" | "icon" | "blog";
+
 export type Symmetry =
   | "none"
   | "horizontal" // mirror left/right across vertical centerline

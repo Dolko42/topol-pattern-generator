@@ -5,12 +5,14 @@
 
 interface Props {
   seed: string;
-  mode: string;
-  animated: boolean;
+  label: string;
+  detail: string;
+  animated?: boolean;
   onRandomize: () => void;
-  onReplay: () => void;
+  onReplay?: () => void;
   onCopySvg: () => void;
-  onDownloadSvg: () => void;
+  onDownloadSvg?: () => void;
+  randomizeLabel?: string;
 }
 
 function Btn({
@@ -43,22 +45,26 @@ function Btn({
 
 export default function Topbar({
   seed,
-  mode,
-  animated,
+  label,
+  detail,
+  animated = false,
   onRandomize,
   onReplay,
   onCopySvg,
   onDownloadSvg,
+  randomizeLabel = "Randomize",
 }: Props) {
   return (
     <header className="flex shrink-0 items-center justify-between border-b border-line bg-panel px-4 py-2.5">
       <div className="flex items-center gap-2 text-xs text-muted">
-        <span className="capitalize text-ink">{mode}</span>
+        <span className="capitalize text-ink">{label}</span>
+        <span className="text-line">·</span>
+        <span>{detail}</span>
         <span className="text-line">·</span>
         <span className="font-mono">seed {seed}</span>
       </div>
       <div className="flex items-center gap-2">
-        {animated && (
+        {animated && onReplay && (
           <Btn onClick={onReplay} title="Restart animation">
             ↻ Replay
           </Btn>
@@ -66,11 +72,13 @@ export default function Topbar({
         <Btn onClick={onCopySvg} title="Copy SVG markup to clipboard">
           Copy SVG
         </Btn>
-        <Btn onClick={onDownloadSvg} title="Download .svg file">
-          Download
-        </Btn>
-        <Btn primary onClick={onRandomize} title="Generate a new random pattern">
-          ⟳ Randomize
+        {onDownloadSvg && (
+          <Btn onClick={onDownloadSvg} title="Download .svg file">
+            Download
+          </Btn>
+        )}
+        <Btn primary onClick={onRandomize} title="Generate a new random result">
+          ⟳ {randomizeLabel}
         </Btn>
       </div>
     </header>

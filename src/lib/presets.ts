@@ -28,7 +28,7 @@ export const DEFAULT_CONFIG: PatternConfig = {
 
   // Style
   background: "transparent",
-  foreground: "#16161a",
+  foreground: "#ffffff",
   cornerRadius: 0,
 
   // Animation
